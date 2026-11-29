@@ -117,4 +117,80 @@ export class AuthService {
       },
     };
   }
+
+  async updateUser(
+    targetUserId: number,
+    patch: { nome?: string; email?: string; senha?: string; role?: UserRole },
+    requester: { id: number; role: UserRole }
+  ) {
+    if (requester.role !== "ADMIN" && requester.id !== targetUserId) {
+      return {
+        error: {
+          status: 403 as const,
+          message: "Você só pode editar os seus próprios dados",
+        },
+      };
+    }
+
+    const user = await this.userRepo.findOne({ where: { id: targetUserId } });
+    if (!user) {
+      return { error: { status: 404 as const, message: "Usuário não encontrado" } };
+    }
+
+    if (patch.nome !== undefined && patch.nome.trim()) {
+      user.nome = patch.nome.trim();
+    }
+
+    if (patch.email !== undefined && patch.email.trim()) {
+      const novoEmail = patch.email.trim().toLowerCase();
+      if (novoEmail !== user.email) {
+        const emUso = await this.userRepo.findOne({ where: { email: novoEmail } });
+        if (emUso) {
+          return { error: { status: 409 as const, message: "E-mail já está em uso" } };
+        }
+        user.email = novoEmail;
+      }
+    }
+
+    if (patch.senha !== undefined && patch.senha.trim()) {
+      user.senhaHash = await bcrypt.hash(patch.senha, 10);
+    }
+
+    if (patch.role !== undefined && requester.role === "ADMIN") {
+      user.role = patch.role;
+    }
+
+    const salvo = await this.userRepo.save(user);
+    return {
+      user: {
+        id: salvo.id,
+        nome: salvo.nome,
+        email: salvo.email,
+        role: salvo.role,
+        xp: salvo.xp,
+      },
+    };
+  }
+
+  async deleteUser(
+    targetUserId: number,
+    requester: { id: number; role: UserRole }
+  ) {
+    if (requester.role !== "ADMIN" && requester.id !== targetUserId) {
+      return {
+        error: {
+          status: 403 as const,
+          message: "Você só pode excluir a sua própria conta",
+        },
+      };
+    }
+
+    const user = await this.userRepo.findOne({ where: { id: targetUserId } });
+    if (!user) {
+      return { error: { status: 404 as const, message: "Usuário não encontrado" } };
+    }
+
+    await this.userRepo.remove(user);
+    return { message: "Usuário removido com sucesso" };
+  }
 }

@@ -61,4 +61,38 @@ export class AuthController {
     }
     return res.status(200).json(result);
   }
+
+  async updateUser(req: AuthenticatedRequest, res: Response) {
+    if (!req.user) return res.status(401).json({ message: "Não autenticado" });
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id)) {
+      return res.status(400).json({ message: "ID inválido" });
+    }
+
+    const result = await authService.updateUser(id, req.body ?? {}, {
+      id: req.user.sub,
+      role: req.user.role,
+    });
+    if ("error" in result && result.error) {
+      return res.status(result.error.status).json({ message: result.error.message });
+    }
+    return res.status(200).json(result);
+  }
+
+  async deleteUser(req: AuthenticatedRequest, res: Response) {
+    if (!req.user) return res.status(401).json({ message: "Não autenticado" });
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id)) {
+      return res.status(400).json({ message: "ID inválido" });
+    }
+
+    const result = await authService.deleteUser(id, {
+      id: req.user.sub,
+      role: req.user.role,
+    });
+    if ("error" in result && result.error) {
+      return res.status(result.error.status).json({ message: result.error.message });
+    }
+    return res.status(200).json(result);
+  }
 }

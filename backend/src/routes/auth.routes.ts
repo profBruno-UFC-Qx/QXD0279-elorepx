@@ -15,5 +15,11 @@ router.get("/users", requireAuth, requireRoles("ADMIN"), (req, res) =>
 router.patch("/users/:id/role", requireAuth, requireRoles("ADMIN"), (req, res) =>
   controller.updateRole(req, res)
 );
+router.put("/users/:id", requireAuth, (req, res) =>
+  controller.updateUser(req, res)
+);
+router.delete("/users/:id", requireAuth, (req, res) =>
+  controller.deleteUser(req, res)
+);
 
 export default router;

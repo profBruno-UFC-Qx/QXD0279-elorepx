@@ -84,6 +84,48 @@ async function sair() {
 onMounted(() => {
   carregarPerfil();
 });
+
+const editNome = ref("");
+const editEmail = ref("");
+
+// Dentro de carregarPerfil(), após preencher auth.user:
+// editNome.value = data.user.nome;
+// editEmail.value = data.user.email;
+
+async function salvarMeuPerfil() {
+  if (!auth.token || !auth.user) return;
+  const res = await fetch(`${API_URL}/auth/users/${auth.user.id}`, {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${auth.token}`,
+    },
+    body: JSON.stringify({ nome: editNome.value, email: editEmail.value }),
+  });
+  const data = await res.json();
+  if (res.ok && data.user) {
+    auth.user = data.user;
+  } else {
+    erroPerfil.value = data.message || "Erro ao atualizar perfil";
+  }
+}
+
+async function excluirUsuario(userId: number, propriaConta: boolean) {
+  if (!auth.token) return;
+  const res = await fetch(`${API_URL}/auth/users/${userId}`, {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${auth.token}` },
+  });
+  if (res.ok) {
+    if (propriaConta) {
+      await auth.logout();
+      router.push("/login");
+    } else {
+      await carregarUsuarios();
+    }
+  }
+}
+
 </script>
 
 <template>
@@ -108,6 +150,20 @@ onMounted(() => {
             Papel: <strong>{{ auth.user.role }}</strong> | XP: <strong>{{ auth.user.xp }}</strong>
           </p>
         </div>
+
+        <form @submit.prevent="salvarMeuPerfil" class="pt-4 border-t grid grid-cols-1 md:grid-cols-3 gap-3">
+          <input v-model="editNome" placeholder="Seu nome" required class="border rounded px-3 py-2" />
+          <input v-model="editEmail" type="email" placeholder="Seu e-mail" required class="border rounded px-3 py-2" />
+          <div class="flex gap-2">
+            <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded font-medium">
+              Atualizar Perfil
+            </button>
+            <button type="button" @click="excluirUsuario(auth.user!.id, true)" class="bg-red-100 text-red-700 px-3 py-2 rounded">
+              Excluir Conta
+            </button>
+          </div>
+        </form>
+
         <button
           @click="sair"
           class="bg-red-600 text-white px-4 py-2 rounded font-medium hover:bg-red-700"
@@ -116,7 +172,6 @@ onMounted(() => {
         </button>
       </div>
 
-      <!-- Gestão de papéis exclusiva para ADMIN -->
       <div v-if="auth.isAdmin" class="pt-4 border-t space-y-3">
         <h2 class="text-lg font-semibold">Gerenciar Usuários e Papéis (Admin)</h2>
         <div
@@ -136,6 +191,25 @@ onMounted(() => {
             <option value="EDITOR">EDITOR</option>
             <option value="ADMIN">ADMIN</option>
           </select>
+
+          <div class="flex items-center gap-2">
+          <select
+            :value="u.role"
+            @change="alterarPapel(u.id, ($event.target as HTMLSelectElement).value as UserRole)"
+            class="border rounded px-2 py-1 text-sm"
+          >
+            <option value="USER">USER</option>
+            <option value="EDITOR">EDITOR</option>
+            <option value="ADMIN">ADMIN</option>
+          </select>
+          <button
+            v-if="u.id !== auth.user?.id"
+            @click="excluirUsuario(u.id, false)"
+            class="bg-red-600 text-white text-xs px-2.5 py-1 rounded"
+          >
+            Excluir
+          </button>
+        </div>
         </div>
       </div>
     </div>
