@@ -1,72 +1,56 @@
 # :checkered_flag: ELOREPX
 
-Elorepx é uma plataforma web que incentiva e prepara estudantes do ensino fundamental e médio para olimpíadas científicas. Ela reúne informações sobre as principais olimpíadas, relatos de alunos olímpicos, biografias de cientistas e um calendário de provas. Oferece também quizzes preparatórios por nível de dificuldade, com correção determinística e explicações complementares geradas por Inteligência Artificial. Uma camada de gamificação (XP, níveis, medalhas e missões) acompanha o progresso individual do estudante.
+Elorepx é uma aplicação web Fullstack (SPA) que incentiva e prepara estudantes do ensino fundamental e médio para olimpíadas científicas. Ela reúne informações sobre as principais olimpíadas, relatos de alunos olímpicos, biografias de cientistas e calendário de provas, além de quizzes preparatórios com correção determinística, explicações complementares por Inteligência Artificial (com limite diário e guardrails) e gamificação (XP, níveis, medalhas e missões).
 
 ## :technologist: Membros da equipe
 
-554563 - Daniel Lucas Ulisses Magalhães - Engenharia de Software
+- 554563 - Daniel Lucas Ulisses Magalhães - Engenharia de Software (`https://github.com/Daniel145l`)
 
 ## :bulb: Objetivo Geral
-Desenvolver uma plataforma web que incentive e prepare estudantes para olimpíadas científicas, combinando conteúdo motivacional, quizzes preparatórios, gamificação e IA de escopo controlado, a fim de reduzir barreiras de informação, motivação e acesso a material de qualidade em português.
+
+Desenvolver uma plataforma web Fullstack (Node.js, Express, TypeORM, SQLite e TypeScript no backend; Vue 3 com Composition API, Vue Router, Pinia e TypeScript no frontend) que incentive e prepare estudantes para olimpíadas científicas, combinando conteúdo motivacional, quizzes preparatórios, gamificação e IA de escopo controlado, com autenticação JWT, controle de acesso por papéis, paginação e filtragem de dados.
 
 ## :eyes: Público-Alvo
-- Estudantes do ensino fundamental e médio, principalmente de escolas públicas, que acessam o sistema muitas vezes pelo celular pessoal.
-- Professores de ciências que desejam usar a plataforma como apoio metodológico para motivar os alunos e discutir olimpíadas em sala.
+
+- **Estudantes do ensino fundamental e médio** (especialmente de escolas públicas), com acesso frequente via navegador desktop e mobile.
+- **Professores e moderadores de conteúdo**, que utilizam a plataforma como apoio didático e gerenciam materiais/questões.
+- **Administradores do sistema**, responsáveis pela administração geral dos dados e entidades da plataforma.
 
 ## :star2: Impacto Esperado
-- **Divulgação:** dar visibilidade às olimpíadas científicas, seus prêmios, bolsas e oportunidades, já que a falta de divulgação foi apontada nas entrevistas como um dos obstáculos à participação.
-- **Motivação:** aproximar o estudante da ciência por meio de relatos reais de alunos olímpicos, biografias, conteúdo visual e gamificação simples, sem ranking comparativo, para não desestimular quem está em contexto de vulnerabilidade.
-- **Preparação:** oferecer treino gratuito, acessível pelo celular e com feedback imediato
-- **Apoio ao professor:** disponibilizar um recurso metodológico que integra teoria, prática visual e conteúdo do cotidiano.
+
+- **Divulgação:** dar visibilidade às olimpíadas científicas, prêmios, bolsas, calendário e oportunidades.
+- **Motivação:** aproximar o estudante da ciência por meio de relatos, biografias, curiosidades e gamificação individual (XP, níveis, medalhas e missões).
+- **Preparação:** oferecer prática gratuita com feedback imediato e explicações complementares via IA com controle de uso.
+- **Apoio pedagógico:** disponibilizar recurso estruturado para consulta e acompanhamento de estudos.
 
 ## :people_holding_hands: Papéis ou tipos de usuário da aplicação
 
-| **Visitante (não logado)** | Navega pelo conteúdo público da plataforma sem criar conta. |
-| **Estudante (logado)** | Usuário cadastrado que resolve quizzes com progresso registrado e acompanha sua evolução. |
-| **Administrador** | Responsável por gerenciar o conteúdo da plataforma e moderar os feedbacks. |
+| Papel | Permissões e escopo de atuação |
+| :--- | :--- |
+| **Visitante (não autenticado)** | Acessa apenas a área pública de consulta (página inicial, olimpíadas, cientistas, relatos e conteúdos públicos com paginação e filtragem), além das telas de login e cadastro. |
+| **Estudante (usuário comum autenticado)** | Autenticado via JWT; acessa a área restrita, responde quizzes, acompanha seu próprio XP/nível/medalhas/missões e cria/edita/exclui apenas os próprios registros (ex.: tentativas e feedbacks próprios). |
+| **Administrador (gestor geral)** | Autenticado via JWT; possui acesso administrativo para gerenciar todos os dados e entidades da aplicação (CRUD completo de recursos, olimpíadas, simulados/questões e registros gerais). |
 
-## :triangular_flag_on_post:	 Principais funcionalidades da aplicação
+## :triangular_flag_on_post: Principais funcionalidades da aplicação
 
-**Acessíveis a todos (visitante, estudante e administrador):**
-- Informações sobre as principais olimpíadas (descrição, sites e redes sociais oficiais);
-- Importância das olimpíadas: prêmios, bolsas e oportunidades;
-- Relatos de alunos olímpicos (texto, foto e vídeo);
-- Biografias de cientistas;
-- Calendário de olimpíadas (inscrições, provas e resultados);
-- Seção "Ciência e cotidiano" e curiosidades científicas;
-- Conteúdo dinâmico de ciência via API externa (ex.: NASA);
-- Canais e recursos de estudo curados, com prioridade para conteúdo em português;
-- Cadastro e login.
+**Área pública (acessível a todos, exceto login/cadastro que são telas de acesso):**
 
-**Restritas a estudantes logados:**
-- Quizzes preparatórios com escolha de nível de dificuldade e correção imediata;
-- Explicação complementar gerada por IA após cada questão, com limite diário de uso;
-- Perfil com XP, nível e barra de progresso;
-- Medalhas, conquistas e missões;
-- Envio de feedback sobre a plataforma.
+- Visualização da página inicial (`/`) e seções informativas sobre olimpíadas, calendário, biografias de cientistas, relatos olímpicos e curiosidades/conteúdos científicos;
+- Consulta com **paginação** e **filtragem** (ex.: por olimpíada, dificuldade, tema ou categoria);
+- Acesso às rotas de login e cadastro.
 
-**Restritas ao administrador:**
-- CRUD de olimpíadas, eventos do calendário, questões, relatos, biografias e recursos de estudo;
-- Consulta e moderação dos feedbacks recebidos;
-- Gerenciamento de medalhas e missões.
+**Área restrita (exige autenticação JWT via Vue Router e Pinia):**
+
+- **Estudante:** resolução de quizzes com correção determinística, solicitação de explicação complementar por IA (respeitando limite diário), visualização do próprio progresso (XP, nível, medalhas, missões) e gerenciamento dos próprios registros (como feedbacks/tentativas);
+- **Administrador:** gerenciamento completo (CRUD) das entidades principais e dependentes da aplicação, bem como consulta e administração dos dados cadastrados.
 
 ## :spiral_calendar: Entidades ou tabelas do sistema
 
-- **Usuario** (id, email, senha, apelido, papel, XP, nível)
-- **Olimpiada** (nome, descrição, site, redes sociais)
-- **EventoCalendario** (olimpíada, tipo: inscrição/prova/resultado, data)
-- **Assunto** (área do conhecimento)
-- **Questao** (enunciado, gabarito, dificuldade, olimpíada, assunto)
-- **AlternativaQuestao**
-- **Quiz** (agrupamento de questões por olimpíada e nível)
-- **TentativaQuiz** e **RespostaUsuario** (histórico de respostas)
-- **ExplicacaoIA** (explicação gerada, associada à questão)
-- **UsoIA** (contagem diária de chamadas por usuário)
-- **Curiosidade** (conteúdo de cotidiano/IA)
-- **RelatoOlimpico** (texto, mídia, autor do relato)
-- **Cientista** (biografia e descobertas)
-- **RecursoEstudo** (canais, sites, jogos; idioma)
-- **NivelProgressao** (faixas de XP e nomes dos níveis)
-- **Medalha** e **UsuarioMedalha**
-- **Missao** e **UsuarioMissao**
-- **Feedback** (mensagem, tipo, usuário, status)
+A persistência será feita em **SQLite via TypeORM**, estruturada em camadas (`routes`, `controllers`, `services`, `entities` e `middleware`), com entidades relacionadas e CRUDs dependentes:
+
+- **Usuario** (`id`, `nome`, `email`, `senhaHash`, `papel`, `xp`, `nivel`, `criadoEm`)
+- **Simulado** (`id`, `titulo`, `olimpiada`, `tema`, `dificuldade`, `publicado`, `criadorId`, `criadoEm`) — *entidade principal com CRUD*
+- **Questao** (`id`, `enunciado`, `alternativasJson`, `gabarito`, `dificuldade`, `simuladoId`, `autorId`, `criadoEm`) — *entidade dependente de `Simulado` (e vinculada ao autor), com CRUD e relacionamento cascata/integridade referencial*
+- **TentativaQuiz** (`id`, `usuarioId`, `simuladoId`, `pontuacao`, `respostasJson`, `respondidoEm`) — *vinculada a `Usuario` e `Simulado`*
+- **Feedback** (`id`, `usuarioId`, `mensagem`, `tipo`, `status`, `criadoEm`) — *vinculado a `Usuario`*
+- **RecursoConteudo** (`id`, `titulo`, `categoria`, `olimpiada`, `descricao`, `url`, `criadoEm`) — *suporte a listagem paginada e filtrada*
