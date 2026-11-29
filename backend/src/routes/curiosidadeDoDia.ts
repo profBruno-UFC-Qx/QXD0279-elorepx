@@ -1,6 +1,5 @@
 import { Router } from 'express'
 import { llmClient } from '../lib/llm/index.js'
-import { supabaseAdmin } from '../lib/supabaseAdmin.js'
 import { TEMAS_COTIDIANO } from '../lib/temas/temas.js'
 
 export const curiosidadeDoDiaRouter = Router()
