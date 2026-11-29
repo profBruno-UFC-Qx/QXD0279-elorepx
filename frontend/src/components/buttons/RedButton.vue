@@ -10,8 +10,8 @@ const auth = useAuthStore()
 const router =  useRouter()
 
 async function sair() {
-  await auth.signOut()
-  router.push({ name: 'login' })
+  await auth.logout();
+  router.push("/login");
 }
 </script>
 

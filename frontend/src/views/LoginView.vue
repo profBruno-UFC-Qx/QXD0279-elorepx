@@ -1,48 +1,53 @@
 <script setup lang="ts">
-import AuthLayout from '@/components/AuthLayout.vue';
-import BaseInput from '@/components/BaseInput.vue';
-import ButtonPrimary from '@/components/buttons/ButtonPrimary.vue';
-import { useAuthStore } from '@/stores/auth';
-import { computed, ref } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
+import { ref } from "vue";
+import { useRoute, useRouter } from "vue-router";
+import { useAuthStore } from "../stores/auth";
 
+const router = useRouter();
+const route = useRoute();
+const auth = useAuthStore();
 
-const email = ref('')
-const password = ref('')
-const auth = useAuthStore()
-const router = useRouter()
-const route = useRoute()
+const email = ref("");
+const senha = ref("");
 
-const mensagemAviso = computed(() => 
-  route.query.aviso === 'login-necessario' ? 'Você precisa fazer login para acessar os simulados' : null
-)
-
-// const mensagemAviso = "Você precisa fazer login para acessar os simulados"
-
-async function handleSubmit() {
-  try {
-    await auth.signIn(email.value, password.value)
-    const destino = typeof route.query.redirect === 'string' ? route.query.redirect : '/'
-    router.push(destino)
-  } catch {
-    //
+async function handleLogin() {
+  const ok = await auth.login(email.value, senha.value);
+  if (ok) {
+    const redirect = (route.query.redirect as string) || "/simulados";
+    router.push(redirect);
   }
 }
-
 </script>
 
 <template>
-  <AuthLayout titulo="Bem-vindo de volta" subtitulo="Faça login para continuar">
-    <p v-if="mensagemAviso" class="text-center text-xs text-red-500 mb-3">{{ mensagemAviso }}</p>
-    <form @submit.prevent="handleSubmit" class="flex flex-col gap-3 text-center">
-      <BaseInput v-model="email" typeInput="email" placeholderInput="email" required />
-      <BaseInput v-model="password" typeInput="password" placeholderInput="senha" required />
+  <div class="min-h-screen flex items-center justify-center p-4">
+    <form @submit.prevent="handleLogin" class="w-full max-w-md bg-white p-6 rounded-xl shadow space-y-4">
+      <h1 class="text-2xl font-bold">Entrar no Elorepx</h1>
 
-        <p v-if="auth.errorMessage" class="text-sm text-red-500">{{ auth.errorMessage }}</p>
+      <div>
+        <label class="block text-sm font-medium mb-1">E-mail</label>
+        <input v-model="email" type="email" required class="w-full border rounded px-3 py-2" />
+      </div>
 
-        <ButtonPrimary :disabled="auth.loading" :texto="auth.loading ? 'Entrando' : 'Login'" />
+      <div>
+        <label class="block text-sm font-medium mb-1">Senha</label>
+        <input v-model="senha" type="password" required class="w-full border rounded px-3 py-2" />
+      </div>
 
-      <RouterLink to="/cadastro" class="text-[#595959] text-xs">Ainda não tem cadastro? Clique aqui</RouterLink>
+      <p v-if="auth.error" class="text-sm text-red-600">{{ auth.error }}</p>
+
+      <button
+        type="submit"
+        :disabled="auth.loading"
+        class="w-full bg-blue-600 text-white py-2 rounded font-semibold hover:bg-blue-700 disabled:opacity-50"
+      >
+        {{ auth.loading ? "Entrando..." : "Entrar" }}
+      </button>
+
+      <p class="text-sm text-center">
+        Ainda não tem conta?
+        <router-link to="/cadastro" class="text-blue-600 underline">Cadastre-se</router-link>
+      </p>
     </form>
-  </AuthLayout>
+  </div>
 </template>
