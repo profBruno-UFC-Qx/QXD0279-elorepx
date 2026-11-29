@@ -8,26 +8,26 @@ import {
 import { Questao } from "./Questao.js";
 import { Simulado } from "./Simulado.js";
 
-export type UserRole = 'ADMIN' | 'EDITOR' | 'USER'
+export type UserRole = "ADMIN" | "EDITOR" | "USER";
 
 @Entity("users")
 export class User {
   @PrimaryGeneratedColumn()
   id!: number;
 
-  @Column({ length: 120 })
+  @Column({ type: "varchar", length: 120 })
   nome!: string;
 
-  @Column({ unique: true, length: 160 })
+  @Column({ type: "varchar", unique: true, length: 160 })
   email!: string;
 
-  @Column({ select: false })
+  @Column({ type: "varchar", select: false })
   senhaHash!: string;
 
   @Column({ type: "varchar", length: 20, default: "USER" })
   role!: UserRole;
 
-  @Column({ default: 0 })
+  @Column({ type: "integer", default: 0 })
   xp!: number;
 
   @OneToMany(() => Simulado, (simulado) => simulado.criador)

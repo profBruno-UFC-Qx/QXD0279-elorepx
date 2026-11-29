@@ -1,107 +1,148 @@
-import { supabase } from '@/lib/supabase'
-import type { Session, User } from '@supabase/supabase-js'
-import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
+import { defineStore } from "pinia";
+import { computed, ref } from "vue";
 
-export const useAuthStore = defineStore('auth', () => {
-  const user = ref<User | null>(null)
-  const session = ref<Session | null>(null)
-  const loading = ref(false)
-  const errorMessage = ref<string | null>(null)
+export type UserRole = "ADMIN" | "EDITOR" | "USER";
 
-  const isAuthenticated = computed(() => !!session.value)
+export interface AuthUser {
+  id: number;
+  nome: string;
+  email: string;
+  role: UserRole;
+  xp: number;
+}
 
-  function initSessionListener() {
-    supabase.auth.onAuthStateChange((_event, newSession) => {
-      session.value = newSession
-      user.value = newSession?.user ?? null
-    })
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3333/api";
+const TOKEN_KEY = "elorepx_jwt_token";
+const USER_KEY = "elorepx_auth_user";
+
+export const useAuthStore = defineStore("auth", () => {
+  const token = ref<string | null>(localStorage.getItem(TOKEN_KEY));
+  const user = ref<AuthUser | null>(
+    localStorage.getItem(USER_KEY)
+      ? (JSON.parse(localStorage.getItem(USER_KEY) as string) as AuthUser)
+      : null
+  );
+  const loading = ref(false);
+  const error = ref<string | null>(null);
+
+  const isAuthenticated = computed(() => Boolean(token.value && user.value));
+  const isAdmin = computed(() => user.value?.role === "ADMIN");
+  const isEditorOrAdmin = computed(
+    () => user.value?.role === "ADMIN" || user.value?.role === "EDITOR"
+  );
+
+  function persistSession(newToken: string, newUser: AuthUser) {
+    token.value = newToken;
+    user.value = newUser;
+    localStorage.setItem(TOKEN_KEY, newToken);
+    localStorage.setItem(USER_KEY, JSON.stringify(newUser));
   }
 
-  async function restoreSession() {
-    const { data } = await supabase.auth.getSession()
-    session.value = data.session
-    user.value = data.session?.user ?? null
+  function clearSession() {
+    token.value = null;
+    user.value = null;
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(USER_KEY);
   }
 
-  let sessionReadyPromise: Promise<void> | null = null
-
-  function ensureSessionRestored() {
-    if (!sessionReadyPromise) {
-      sessionReadyPromise = restoreSession()
-    }
-    return sessionReadyPromise
-  }
-
-  async function signUp(email: string, password: string, nickname: string) {
-    loading.value = true
-    errorMessage.value = null
-
+  async function login(email: string, senha: string) {
+    loading.value = true;
+    error.value = null;
     try {
-      const { data, error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: { data: {nickname} }
-      })
-      if(error) throw error
-      session.value = data.session
-      user.value = data.user
-      return data
-    }catch(err) {
-      errorMessage.value = (err as Error).message
-      throw err
-    }finally {
-      loading.value = false
-    }
-  }
-
-  async function signIn(email: string, password: string) {
-    loading.value = true
-    errorMessage.value = null
-
-    try {
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email,
-        password
-      })
-      if(error) throw error
-      session
-      user.value = data.user
-      return data
-    }catch(err) {
-      errorMessage.value = (err as Error).message
-      throw err
-    }finally {
-      loading.value = false
-    }
-  }
-
-  async function signOut() {
-    loading.value = true
-
-    try {
-      const { error } = await supabase.auth.signOut()
-      console.log("saindo")
-      if(error) console.warn(error.message)
+      const res = await fetch(`${API_URL}/auth/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, senha }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.message || "Falha no login");
+      }
+      persistSession(data.token, data.user);
+      return true;
+    } catch (err) {
+      error.value = err instanceof Error ? err.message : "Erro inesperado";
+      return false;
     } finally {
-      user.value = null
-      session.value = null
-      loading.value = false
+      loading.value = false;
+    }
+  }
+
+  async function register(nome: string, email: string, senha: string) {
+    loading.value = true;
+    error.value = null;
+    try {
+      const res = await fetch(`${API_URL}/auth/register`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ nome, email, senha }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.message || "Falha no cadastro");
+      }
+      persistSession(data.token, data.user);
+      return true;
+    } catch (err) {
+      error.value = err instanceof Error ? err.message : "Erro inesperado";
+      return false;
+    } finally {
+      loading.value = false;
+    }
+  }
+
+  async function logout() {
+    if (token.value) {
+      try {
+        await fetch(`${API_URL}/auth/logout`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${token.value}` },
+        });
+      } catch {
+        // Ignora erro de rede ao limpar sessão local
+      }
+    }
+    clearSession();
+  }
+
+  function canManageRecord(ownerId?: number) {
+    if (!user.value) return false;
+    if (user.value.role === "ADMIN" || user.value.role === "EDITOR") return true;
+    return ownerId !== undefined && user.value.id === ownerId;
+  }
+
+  async function initSessionListener() {
+    if (!token.value) return;
+    try {
+      const res = await fetch(`${API_URL}/auth/me`, {
+        headers: { Authorization: `Bearer ${token.value}` },
+      });
+      if (!res.ok) {
+        clearSession();
+        return;
+      }
+      const data = await res.json();
+      if (data.user) {
+        user.value = data.user;
+        localStorage.setItem(USER_KEY, JSON.stringify(data.user));
+      }
+    } catch {
+      // Mantém sessão local se o backend ainda não respondeu na inicialização
     }
   }
 
   return {
+    token,
     user,
-    session,
     loading,
-    errorMessage,
+    error,
     isAuthenticated,
+    isAdmin,
+    isEditorOrAdmin,
     initSessionListener,
-    restoreSession,
-    ensureSessionRestored,
-    signUp,
-    signIn,
-    signOut,
-  }
-
-})
+    login,
+    register,
+    logout,
+    canManageRecord,
+  };
+});

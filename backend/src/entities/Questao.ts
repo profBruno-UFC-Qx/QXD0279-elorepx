@@ -14,16 +14,16 @@ export class Questao {
   @PrimaryGeneratedColumn()
   id!: number;
 
-  @Column("text")
+  @Column({ type: "text" })
   enunciado!: string;
 
-  @Column("simple-json")
+  @Column({ type: "simple-json" })
   alternativas!: string[];
 
-  @Column({ length: 120 })
+  @Column({ type: "varchar", length: 120 })
   respostaCorreta!: string;
 
-  @Column({ length: 20, default: "MEDIO" })
+  @Column({ type: "varchar", length: 20, default: "MEDIO" })
   dificuldade!: "FACIL" | "MEDIO" | "DIFICIL";
 
   @ManyToOne(() => Simulado, (simulado) => simulado.questoes, {

@@ -1,63 +1,41 @@
-import cors from 'cors'
-import 'dotenv/config'
-import express from 'express'
-import fs from 'node:fs'
-import path from 'node:path'
-import swaggerJsdoc from 'swagger-jsdoc'
-import swaggerUi from 'swagger-ui-express'
-import { parse } from 'yaml'
-import { conteudoDinamicoRouter } from './routes/conteudoDinamico.js'
-import { curiosidadeDoDiaRouter } from './routes/curiosidadeDoDia.js'
-import { gamificacaoRouter } from './routes/gamificacao.js'
-import { iaRouter } from './routes/ia.js'
-import { quizRouter } from './routes/quiz.js'
+import dotenv from "dotenv";
+import "reflect-metadata";
+dotenv.config();
 
-const app = express()
-app.set('trust proxy', 1)
-const PORT = process.env.PORT ?? 3333
-const FRONTEND_URL = process.env.FRONTEND_URL ?? 'http://localhost:5173'
+import cors from "cors";
+import express from "express";
+import { AppDataSource } from "./config/data-source.js";
+import { seedDatabase } from "./config/seed.js";
+import authRoutes from "./routes/auth.routes.js";
+import conteudoRoutes from "./routes/conteudo.routes.js";
+import simuladosRoutes from "./routes/simulados.routes.js";
 
-app.use(cors({ origin: FRONTEND_URL }))
-app.use(express.json())
+const app = express();
+const PORT = Number(process.env.PORT) || 3000;
 
-app.get('/health', (req, res) => {
-  res.json({ status: 'ok' })
-})
+app.use(cors());
+app.use(express.json());
 
-// Configuração do Swagger / OpenAPI
-const options: swaggerJsdoc.Options = {
-  definition: {
-    openapi: '3.0.0',
-    info: {
-      title: 'API da Plataforma Elorepx',
-      version: '1.0.0',
-      description: 'Documentação da API RESTful do Elorepx para suporte a olimpíadas científicas, quizzes e gamificação.',
-    },
-    servers: [
-      {
-        url: `http://localhost:${PORT}`,
-        description: 'Servidor de Desenvolvimento',
-      },
-      {
-        url: 'https://seu-backend-producao.com',
-        description: 'Servidor de Produção',
-      },
-    ],
-  },
-  apis: ['./src/routes/*.ts'], // Lê os comentários JSDoc nos arquivos de rotas
-};
+app.get("/health", (_req, res) => {
+  res.json({
+    status: "ok",
+    database: AppDataSource.isInitialized ? "connected" : "disconnected",
+  });
+});
 
-const spec = parse(fs.readFileSync(path.join(process.cwd(), 'openapi.yaml'), 'utf8'))
-app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(spec))
+app.use("/api/auth", authRoutes);
+app.use("/api/simulados", simuladosRoutes);
 
-// Rotas da API
-app.use('/api/ia', iaRouter)
-app.use('/api/curiosidade-do-dia', curiosidadeDoDiaRouter)
-app.use('/api/conteudo', conteudoDinamicoRouter)
-app.use('/api/quiz', quizRouter)
-app.use('/api/gamificacao', gamificacaoRouter)
+AppDataSource.initialize()
+  .then(async () => {
+    await seedDatabase();
+    app.listen(PORT, () => {
+      console.log(`Backend Elorepx rodando em http://localhost:${PORT}`);
+    });
+  })
+  .catch((error) => {
+    console.error("Falha ao inicializar SQLite:", error);
+    process.exit(1);
+  });
 
-app.listen(PORT, () => {
-  console.log(`Backend rodando em http://localhost:${PORT}`)
-  console.log(`Documentação Swagger disponível em http://localhost:${PORT}/api/docs`)
-})
+app.use("/api/conteudo", conteudoRoutes);

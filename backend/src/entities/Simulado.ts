@@ -15,19 +15,19 @@ export class Simulado {
   @PrimaryGeneratedColumn()
   id!: number;
 
-  @Column({ length: 150 })
+  @Column({ type: "varchar", length: 150 })
   titulo!: string;
 
-  @Column({ length: 40 })
+  @Column({ type: "varchar", length: 40 })
   olimpiada!: string;
 
-  @Column({ length: 100 })
+  @Column({ type: "varchar", length: 100 })
   tema!: string;
 
-  @Column({ length: 20, default: "MEDIO" })
+  @Column({ type: "varchar", length: 20, default: "MEDIO" })
   dificuldade!: "FACIL" | "MEDIO" | "DIFICIL";
 
-  @Column({ default: true })
+  @Column({ type: "boolean", default: true })
   publicado!: boolean;
 
   @ManyToOne(() => User, (user) => user.simulados, {

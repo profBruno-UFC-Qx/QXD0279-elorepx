@@ -13,7 +13,7 @@ export function useCuriosidadeDodia() {
   onMounted(async () => {
     try {
       const apiUrl = import.meta.env.VITE_API_BASE_URL
-      const response = await fetch(`${apiUrl}/api/curiosidade-do-dia`)
+      const response = await fetch(`${apiUrl}//conteudo/curiosidade-do-dia`)
       if(!response.ok) throw new Error('Falha ao buscar curiosidade do dia')
       curiosidade.value = await response.json()
     } catch(err) {
