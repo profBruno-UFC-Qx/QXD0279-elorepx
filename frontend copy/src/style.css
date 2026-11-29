@@ -1,0 +1,21 @@
+@import "tailwindcss";
+
+@theme {
+  --color-elorepx-purple-950: #120b1f;
+  --color-elorepx-purple-900: #1e1233;
+  --color-elorepx-purple-700: #432366;
+  --color-elorepx-purple-600: #5E3685;
+  --color-elorepx-purple-500: #7B4DA8;
+}
+
+@theme {
+  --font-display: "Madimi One", sans-serif;
+  --font-inter: "Inter", sans-serif;
+}
+
+@utility page-container {
+  width: 100%;
+  max-width: 72rem;
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+}

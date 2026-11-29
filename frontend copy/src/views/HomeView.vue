@@ -1,0 +1,75 @@
+<script setup lang="ts">
+import CuriosityCard from '@/components/cards/CuriosityCard.vue';
+import MissionCard from '@/components/cards/MissionCard.vue';
+import PowerCard from '@/components/cards/PowerCard.vue';
+import ReportsSection from '@/components/sections/ReportsSection.vue';
+import ScientistsSection from '@/components/sections/ScientistsSection.vue';
+import TitlePrimary from '@/components/titles/TitlePrimary.vue';
+import { Brain, Eye, HatGlasses } from 'lucide-vue-next';
+
+import NasaApodCard from '@/components/cards/NasaApodCard.vue';
+import ApresentationSection from '@/components/sections/ApresentationSection.vue';
+
+</script>
+
+<template>
+  <!-- <Header /> -->
+
+  <!-- 
+  Olá, investigador de código-fonte!
+  Queria deixar um agradecimento especial à alguém também muito especial:
+  Agradeço a sophia por me ajudar em todos os momentos a fazer essa plataforma! Esperamos que vocês gostem 
+  -->
+
+  <ApresentationSection 
+    :text="'Vire um cientista e venha explorar o mundo que está a sua volta'"
+    :text-button="'Explorar'"
+    :link="'olimpiadas'"
+    class="mt-12"
+  />
+
+  <section class="page-container my-18">
+    <TitlePrimary :texto="'Desbloqueie novos poderes'" class="w-full mb-8"/>
+
+    <div class="w-full grid grid-cols-1 justify-items-center gap-10 md:grid-cols-3 md:gap-6">
+      <PowerCard :titulo="'Mente Estratégica'" :texto="'Desenvolva o raciocínio lógico, o pensamento crítico e a capacidade de resolver problemas enquanto enfrenta novos desafios.'">
+        <template #icon><Brain :size="20"/></template>
+      </PowerCard>
+      
+      <PowerCard :titulo="'Olhar Cientista'" :texto="'Conecte teoria e prática, descubra como a ciência aparece no cotidiano e transforme curiosidade em conhecimento.'">
+        <template #icon><HatGlasses :size="20"/></template>
+      </PowerCard>
+      
+      <PowerCard :titulo="'Visão Expandida'" :texto="'Olimpíadas podem abrir portas para medalhas, reconhecimento, viagens, bolsas de estudo e novas oportunidades acadêmicas.'">
+        <template #icon><Eye :size="20"/></template>
+      </PowerCard>
+    </div>
+  </section>
+
+  <section class="mb-8 mt-26">
+    <!-- bg-[url(/nuvem-cut.svg)] bg-top bg-contain bg-no-repeat -->
+    <!-- <img src="/cloud-bg-cut.svg" alt="" class="w-full"> -->
+    <img src="/nuvem-cut.svg" alt="" class="w-full">
+    <!-- /nuvem-cut.svg -->
+    <div class="bg-linear-to-b from-elorepx-purple-700 via-elorepx-purple-600 to-elorepx-purple-500 w-full px-5 pb-5 flex flex-col items-center border-b md:min-h-100">
+      <h3 class="font-display text-white">MISSÃO PARA VOCÊ</h3>
+      <MissionCard class="my-6"/>
+    </div>
+  </section>
+
+  <ReportsSection :limite="2"/>
+
+  <section class="mb-8 py-5 bg-linear-to-b from-elorepx-purple-700 via-elorepx-purple-600 to-elorepx-purple-500">
+    <div class="page-container">
+      <TitlePrimary texto="A ciência no dia a dia" class="text-white" />
+      <div class="lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">
+        <CuriosityCard />
+        <NasaApodCard />
+      </div>
+    </div>
+  </section>
+
+  <TitlePrimary :texto="'Conheça quem mudou o mundo'" class="page-container mb-8"/>
+
+  <ScientistsSection :limite="2"/>
+</template>
