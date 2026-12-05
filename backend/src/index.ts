@@ -1,4 +1,4 @@
-import { app } from './App.js'
+import { app } from './app.js'
 import { env } from './config/env.js'
 import { AppDataSource } from './database/data-source.js'
 import { runSeed } from './database/seed.js'
