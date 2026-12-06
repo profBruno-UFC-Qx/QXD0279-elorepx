@@ -48,3 +48,8 @@ export function requireRole(...roles: Role[]) {
     next()
   }
 }
+
+export async function optionalAuth(req: Request, res: Response, next: NextFunction) {
+  if (!req.headers.authorization) return next()
+  await authenticate(req, res, next)
+}

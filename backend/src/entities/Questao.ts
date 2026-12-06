@@ -1,5 +1,6 @@
-import { Column, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn, type Relation } from 'typeorm';
+import { Column, Entity, JoinColumn, ManyToOne, OneToMany, PrimaryGeneratedColumn, type Relation } from 'typeorm';
 import { Olimpiada } from './Olimpiada.js';
+import { TentativaResposta } from './TentativaResposta.js';
 import { User } from './User.js';
 
 export type NivelDificuldade = 'facil' | 'medio' | 'dificil'
@@ -34,10 +35,19 @@ export class Questao {
   @Column({ name: 'resposta_correta', type: 'varchar' })
   respostaCorreta: string
 
+  @Column({ name: 'imagem_url', type: 'varchar', nullable: true })
+  imagemUrl: string | null
+
+  @Column({ name: 'imagem_alt', type: 'varchar', nullable: true })
+  imagemAlt: string | null
+
   @Column({ name: 'autor_id', type: 'integer', nullable: true })
   autorId: number | null
 
   @ManyToOne(() => User, { onDelete: 'SET NULL', nullable: true })
   @JoinColumn({ name: 'autor_id' })
   autor: Relation<User> | null
+
+  @OneToMany(() => TentativaResposta, (t) => t.questao)
+  tentativas: Relation<TentativaResposta[]>
 }
