@@ -77,7 +77,7 @@ import { ForbiddenError, NotFoundError } from "../shared/errors.js";
             descricao: dto.descricao ?? null,
             detalhamento: dto.detalhamento ?? null,
             site_oficial: dto.site_oficial ?? null,
-            rede_social: dto.site_oficial ?? null,
+            rede_social: dto.rede_social ?? null,
             data_inscricao_inicio: dto.data_inscricao_inicio ?? null,
             data_inscricao_fim: dto.data_inscricao_fim ?? null,
             data_prova: dto.data_prova ?? null,
