@@ -1,4 +1,5 @@
-import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm'
+import { Column, Entity, OneToMany, PrimaryGeneratedColumn, Relation } from 'typeorm'
+import { UsuarioMissao } from './UsuarioMissao.js'
 
 export interface MetaMissao {
   quantidade: number
@@ -21,4 +22,7 @@ export class Missao {
 
   @Column({ type: 'integer', default: 0 })
   ordem: number
+
+  @OneToMany(() => UsuarioMissao, (um) => um.missao)
+  progressos: Relation<UsuarioMissao[]>
 }
