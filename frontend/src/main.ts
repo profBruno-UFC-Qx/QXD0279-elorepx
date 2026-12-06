@@ -6,6 +6,7 @@ import { createPinia } from 'pinia'
 import { createApp } from 'vue'
 import App from './App.vue'
 import { router } from './router'
+import { setUnauthorizedHandler } from './services/http.ts'
 import { useAuthStore } from './stores/auth.ts'
 import './style.css'
 
@@ -15,5 +16,9 @@ app.use(createPinia())
 app.use(router)
 
 const auth = useAuthStore()
-auth.initSessionListener()
+setUnauthorizedHandler(() => {
+  auth.clearSession()
+  router.push({ name: 'login', query: { aviso: 'sessao-expirada' } })
+})
+
 app.mount('#app')
