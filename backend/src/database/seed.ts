@@ -8,6 +8,15 @@ import { AppDataSource } from './data-source.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
+const MEDALHAS = [
+  { codigo: 'primeira_questao', nome: 'Primeira questão', descricao: 'Respondeu a sua primeira questão.' },
+  { codigo: 'primeiro_quiz', nome: 'Primeiro simulado', descricao: 'Concluiu o seu primeiro simulado.' },
+  { codigo: '100_questoes', nome: 'Centenário', descricao: 'Respondeu 100 questões.' },
+  { codigo: 'sequencia_3_dias', nome: 'Constância', descricao: 'Estudou 3 dias seguidos.' },
+  { codigo: 'sequencia_7_dias', nome: 'Semana de foco', descricao: 'Estudou 7 dias seguidos.' },
+  { codigo: 'sequencia_30_dias', nome: 'Mês de ouro', descricao: 'Estudou 30 dias seguidos.' },
+]
+
 const OLIMPIADA_POR_ASSUNTO: Record<string, string> = {
   Astronomia: 'OBA',
   Física: 'OBFEP',
