@@ -1,7 +1,11 @@
 import { Router } from "express";
 import { authController } from "../controllers/auth.controller.js";
+import { conteudoDinamicoController } from "../controllers/conteudo.controller.js";
+import { gamificacaoController } from "../controllers/gamificacao.controller.js";
 import { olimpiadaController } from "../controllers/olimpiada.controller.js";
 import { questaoController } from "../controllers/questao.controller.js";
+import { quizController } from "../controllers/quiz.controller.js";
+import { aiRateLimit } from "../middlewares/aiRateLimit.js";
 import { authenticate, requireRole } from "../middlewares/auth.js";
 
 const admin = requireRole('admin')
@@ -25,3 +29,12 @@ apiRouter.post('/auth/register', authController.register)
 apiRouter.post('/auth/login', authController.login)
 apiRouter.post('/auth/logout', authenticate, authController.logout)
 apiRouter.get('/auth/me', authenticate, authController.me)
+
+apiRouter.get('/quiz/questoes', authenticate, quizController.questoes)
+apiRouter.post('/quiz/corrigir', authenticate, quizController.corrigir)
+
+apiRouter.get('/perfil', authenticate, gamificacaoController.perfil)
+
+apiRouter.post('/ia/curiosidade', authenticate, aiRateLimit, conteudoDinamicoController.curiosidadeDeQuestao)
+apiRouter.get('/curiosidade-do-dia', conteudoDinamicoController.curiosidadeDoDia)
+apiRouter.get('/conteudo/nasa/apod', conteudoDinamicoController.nasaApod)
