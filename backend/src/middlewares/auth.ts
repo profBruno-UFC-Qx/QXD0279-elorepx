@@ -4,7 +4,7 @@ import { env } from '../config/env.js'
 import { AppDataSource } from '../database/data-source.js'
 import { RevokedToken } from '../entities/RevokedToken.js'
 import { User, type Role } from '../entities/User.js'
-import { UnauthorizedError } from '../shared/errors.js'
+import { ForbiddenError, UnauthorizedError } from '../shared/errors.js'
 
 export interface AuthUser {
   id: number
@@ -40,4 +40,11 @@ export async function authenticate(req: Request, _res: Response, next: NextFunct
 
   req.user = { id: user.id, role: user.role, jti: payload.jti!, exp: payload.exp! }
   next()
+}
+
+export function requireRole(...roles: Role[]) {
+  return (req: Request, _res: Response, next: NextFunction) => {
+    if (!req.user || !roles.includes(req.user.role)) throw new ForbiddenError('Você não tem permissão para esta ação')
+    next()
+  }
 }
