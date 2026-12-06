@@ -1,6 +1,6 @@
 import type { FindOptionsWhere } from 'typeorm'
 import { AppDataSource } from '../database/data-source.js'
-import { Feedback } from '../entities/Feedkback.js'
+import { Feedback } from '../entities/Feedback.js'
 import type { AuthUser } from '../middlewares/auth.js'
 import { ForbiddenError, NotFoundError } from '../shared/errors.js'
 
