@@ -1,10 +1,15 @@
 import { Router } from "express";
 import { authController } from "../controllers/auth.controller.js";
+import { cientistaController } from "../controllers/cientista.controller.js";
 import { conteudoDinamicoController } from "../controllers/conteudo.controller.js";
+import { desempenhoController } from "../controllers/desempenho.controller.js";
+import { feedbackController } from "../controllers/feedback.controller.js";
 import { gamificacaoController } from "../controllers/gamificacao.controller.js";
 import { olimpiadaController } from "../controllers/olimpiada.controller.js";
 import { questaoController } from "../controllers/questao.controller.js";
 import { quizController } from "../controllers/quiz.controller.js";
+import { relatoController } from "../controllers/relato.controller.js";
+import { usuarioController } from "../controllers/usuario.controller.js";
 import { aiRateLimit } from "../middlewares/aiRateLimit.js";
 import { authenticate, requireRole } from "../middlewares/auth.js";
 
@@ -38,3 +43,27 @@ apiRouter.get('/perfil', authenticate, gamificacaoController.perfil)
 apiRouter.post('/ia/curiosidade', authenticate, aiRateLimit, conteudoDinamicoController.curiosidadeDeQuestao)
 apiRouter.get('/curiosidade-do-dia', conteudoDinamicoController.curiosidadeDoDia)
 apiRouter.get('/conteudo/nasa/apod', conteudoDinamicoController.nasaApod)
+
+apiRouter.get('/cientistas', cientistaController.listar)
+apiRouter.get('/cientistas/:id', cientistaController.buscar)
+apiRouter.post('/cientistas', authenticate, admin, cientistaController.criar)
+apiRouter.put('/cientistas/:id', authenticate, admin, cientistaController.atualizar)
+apiRouter.delete('/cientistas/:id', authenticate, admin, cientistaController.remover)
+
+apiRouter.get('/relatos', relatoController.listar)
+apiRouter.get('/relatos/:id', relatoController.buscar)
+apiRouter.post('/relatos', authenticate, admin, relatoController.criar)
+apiRouter.put('/relatos/:id', authenticate, admin, relatoController.atualizar)
+apiRouter.delete('/relatos/:id', authenticate, admin, relatoController.remover)
+
+apiRouter.get('/desempenho/resumo', authenticate, professorOuAdmin, desempenhoController.resumo)
+apiRouter.get('/desempenho/alunos', authenticate, professorOuAdmin, desempenhoController.alunos)
+
+apiRouter.get('/usuarios', authenticate, admin, usuarioController.listar)
+apiRouter.patch('/usuarios/:id/role', authenticate, admin, usuarioController.updateRole)
+apiRouter.delete('/usuarios/:id', authenticate, admin, usuarioController.remover)
+
+apiRouter.get('/feedback', authenticate, feedbackController.listar)
+apiRouter.post('/feedback', authenticate, feedbackController.criar)
+apiRouter.put('/feedback/:id', authenticate, feedbackController.atualizar)
+apiRouter.delete('/feedback/:id', authenticate, feedbackController.remover)
