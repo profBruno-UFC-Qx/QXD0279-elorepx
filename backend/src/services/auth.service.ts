@@ -3,7 +3,9 @@ import jwt from 'jsonwebtoken'
 import { randomUUID } from 'node:crypto'
 import { env } from '../config/env.js'
 import { AppDataSource } from '../database/data-source.js'
+import { RevokedToken } from '../entities/RevokedToken.js'
 import { User } from '../entities/User.js'
+import { AuthUser } from '../middlewares/auth.js'
 import { ConflictError, NotFoundError, UnauthorizedError } from '../shared/errors.js'
 
 const repo = () => AppDataSource.getRepository(User)
@@ -45,4 +47,10 @@ export const authService = {
     if (!user) throw new NotFoundError('Usuário não encontrado')
     return publico(user)
   },
+
+  async logout(auth: AuthUser) {
+  const tokens = AppDataSource.getRepository(RevokedToken)
+  await tokens.save({ jti: auth.jti, expiresAt: auth.exp })
+  await tokens.createQueryBuilder().delete().where('expires_at < :agora', { agora: Math.floor(Date.now() / 1000) }).execute()
+},
 }

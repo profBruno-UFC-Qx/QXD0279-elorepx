@@ -21,4 +21,11 @@ export const authController = {
   async login(req: Request, res: Response) {
     res.json({ data: await authService.login(parse(loginSchema, req.body)) })
   },
+  async logout(req: Request, res: Response) {
+    await authService.logout(req.user!);
+    res.status(204).end()
+  },
+  async me(req: Request, res: Response) {
+    res.json({ data: await authService.me(req.user!.id) })
+  }
 }
