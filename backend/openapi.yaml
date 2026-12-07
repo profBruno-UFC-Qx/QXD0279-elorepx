@@ -1,27 +1,205 @@
 openapi: 3.0.3
 info:
   title: API Elorepx
-  version: 1.0.0
+  version: 2.0.0
+  description: |
+    API REST da plataforma Elorepx (Node + Express + TypeORM + SQLite).
+    Autenticação via JWT (`Authorization: Bearer <token>`). Papéis: `aluno`, `professor`, `admin`.
 servers:
-  - url: https://elorepx-api.onrender.com
+  - url: http://localhost:3333
 components:
   securitySchemes:
-    bearerAuth: { type: http, scheme: bearer }
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  parameters:
+    page: { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+    limit: { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 10 } }
+    search: { name: search, in: query, schema: { type: string } }
+    id: { name: id, in: path, required: true, schema: { type: integer } }
+  schemas:
+    Page:
+      type: object
+      properties:
+        data: { type: array, items: { type: object } }
+        meta:
+          type: object
+          properties:
+            page: { type: integer }
+            limit: { type: integer }
+            total: { type: integer }
+            totalPages: { type: integer }
+    Erro:
+      type: object
+      properties:
+        error: { code, message, details }
+        details: { type: array, items: { type: object } }
+    Questao:
+      type: object
+      required: [olimpiada_id, assunto, nivel_dificuldade, enunciado, alternativas, resposta_correta]
+      properties:
+        olimpiada_id: { type: integer }
+        assunto: { type: string }
+        nivel_dificuldade: { type: string, enum: [facil, medio, dificil] }
+        enunciado: { type: string }
+        alternativas:
+          type: array
+          minItems: 2
+          maxItems: 5
+          items:
+            type: object
+            properties: { id: { type: string }, texto: { type: string } }
+        resposta_correta: { type: string, description: "id de uma das alternativas" }
+        imagem_url: { type: string, nullable: true }
+        imagem_alt: { type: string, nullable: true }
+    Olimpiada:
+      type: object
+      required: [nome]
+      properties:
+        nome: { type: string }
+        descricao: { type: string, nullable: true }
+        detalhamento: { type: string, nullable: true }
+        site_oficial: { type: string, nullable: true }
+        rede_social: { type: string, nullable: true }
+        data_inscricao_inicio: { type: string, format: date, nullable: true }
+        data_inscricao_fim: { type: string, format: date, nullable: true }
+        data_prova: { type: string, format: date, nullable: true }
 paths:
-  /api/quiz/questoes:
+  /api/auth/register:
+    post:
+      tags: [Auth]
+      summary: Cria conta de aluno (papéis elevados só pelo admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password, nickname]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string, minLength: 6 }
+                nickname: { type: string, minLength: 3 }
+      responses:
+        '201': { description: "Conta criada; retorna { token, user }" }
+        '400': { description: Dados inválidos }
+        '409': { description: E-mail ou apelido já usado }
+  /api/auth/login:
+    post:
+      tags: [Auth]
+      summary: Autentica e devolve o JWT
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string }
+                password: { type: string }
+      responses:
+        '200': { description: "{ token, user }" }
+        '401': { description: Credenciais inválidas }
+  /api/auth/logout:
+    post:
+      tags: [Auth]
+      summary: Revoga o token atual (blocklist)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '204': { description: Sessão encerrada }
+        '401': { description: Não autenticado }
+  /api/auth/me:
     get:
-      summary: Sorteia questões (sem gabarito)
+      tags: [Auth]
+      summary: Dados do usuário autenticado
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Usuário }
+        '401': { description: Não autenticado }
+  /api/olimpiadas:
+    get:
+      tags: [Olimpíadas]
+      summary: Lista olimpíadas (pública, paginada, filtro por nome)
+      parameters:
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/limit'
+        - $ref: '#/components/parameters/search'
+      responses:
+        '200': { description: Página de olimpíadas, content: { application/json: { schema: { $ref: '#/components/schemas/Page' } } } }
+    post:
+      tags: [Olimpíadas]
+      summary: Cria olimpíada (admin)
+      security: [{ bearerAuth: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Olimpiada' } } } }
+      responses:
+        '201': { description: Criada }
+        '400': { description: Dados inválidos }
+        '403': { description: Sem permissão }
+  /api/olimpiadas/{id}:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    get: { tags: [Olimpíadas], summary: Detalha olimpíada, responses: { '200': { description: OK }, '404': { description: Não encontrada } } }
+    put:
+      tags: [Olimpíadas]
+      summary: Atualiza olimpíada (admin)
+      security: [{ bearerAuth: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Olimpiada' } } } }
+      responses: { '200': { description: Atualizada }, '403': { description: Sem permissão }, '404': { description: Não encontrada } }
+    delete:
+      tags: [Olimpíadas]
+      summary: Remove olimpíada (admin)
+      security: [{ bearerAuth: [] }]
+      responses: { '204': { description: Removida }, '403': { description: Sem permissão }, '404': { description: Não encontrada } }
+  /api/questoes:
+    get:
+      tags: [Questões]
+      summary: Lista questões com gabarito (professor/admin) — paginada e filtrável
       security: [{ bearerAuth: [] }]
       parameters:
-        - { name: olimpiada_id, in: query, schema: { type: string } }
-        - { name: nivel_id, in: query, schema: { type: string } }
-        - { name: quantidade, in: query, schema: { type: integer, minimum: 1, maximum: 20, default: 5 } }
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/limit'
+        - { name: olimpiada_id, in: query, schema: { type: integer } }
+        - { name: nivel, in: query, schema: { type: string, enum: [facil, medio, dificil] } }
+        - { name: assunto, in: query, schema: { type: string } }
+        - $ref: '#/components/parameters/search'
+        - { name: minhas, in: query, description: "true = só as questões do usuário logado", schema: { type: boolean } }
       responses:
-        '200': { description: Lista de questões }
-        '401': { description: Não autenticado }
+        '200': { description: Página de questões }
+        '403': { description: Aluno não acessa }
+    post:
+      tags: [Questões]
+      summary: Cria questão (professor/admin). O autor é o usuário logado.
+      security: [{ bearerAuth: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Questao' } } } }
+      responses: { '201': { description: Criada }, '400': { description: Dados inválidos }, '403': { description: Sem permissão } }
+  /api/questoes/{id}:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    get: { tags: [Questões], summary: Detalha questão, security: [{ bearerAuth: [] }], responses: { '200': { description: OK }, '404': { description: Não encontrada } } }
+    put:
+      tags: [Questões]
+      summary: "Atualiza questão (admin: qualquer; professor: apenas as próprias)"
+      security: [{ bearerAuth: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Questao' } } } }
+      responses: { '200': { description: Atualizada }, '403': { description: Não é o autor }, '404': { description: Não encontrada } }
+    delete:
+      tags: [Questões]
+      summary: "Remove questão (admin: qualquer; professor: apenas as próprias)"
+      security: [{ bearerAuth: [] }]
+      responses: { '204': { description: Removida }, '403': { description: Não é o autor }, '404': { description: Não encontrada } }
+  /api/quiz/niveis:
+    get: { tags: [Quiz], summary: Níveis de dificuldade disponíveis, responses: { '200': { description: OK } } }
+  /api/quiz/questoes:
+    get:
+      tags: [Quiz]
+      summary: Sorteia questões SEM gabarito (aluno autenticado)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: olimpiada_id, in: query, schema: { type: integer } }
+        - { name: nivel, in: query, schema: { type: string, enum: [facil, medio, dificil] } }
+        - { name: quantidade, in: query, schema: { type: integer, minimum: 1, maximum: 20, default: 5 } }
+      responses: { '200': { description: Lista de questões }, '401': { description: Não autenticado } }
   /api/quiz/corrigir:
     post:
-      summary: Corrige o simulado, gera explicações e atualiza a gamificação
+      tags: [Quiz]
+      summary: Corrige o simulado, gera explicações por IA e atualiza gamificação
       security: [{ bearerAuth: [] }]
       requestBody:
         required: true
@@ -38,41 +216,93 @@ paths:
                   items:
                     type: object
                     required: [questao_id, resposta_dada]
-                    properties:
-                      questao_id: { type: string }
-                      resposta_dada: { type: string }
-      responses:
-        '200': { description: Resultados, resumo por assunto e progresso de gamificação }
-        '400': { description: Corpo inválido }
-        '401': { description: Não autenticado }
+                    properties: { questao_id: { type: integer }, resposta_dada: { type: string } }
+      responses: { '200': { description: Resultados, resumo por assunto e progresso }, '400': { description: Corpo inválido }, '401': { description: Não autenticado } }
+  /api/perfil:
+    get: { tags: [Gamificação], summary: Perfil, XP, nível e medalhas do usuário, security: [{ bearerAuth: [] }], responses: { '200': { description: OK }, '401': { description: Não autenticado } } }
+  /api/gamificacao/niveis:
+    get: { tags: [Gamificação], summary: Níveis narrativos e XP mínimo, responses: { '200': { description: OK } } }
+  /api/gamificacao/missoes:
+    get: { tags: [Gamificação], summary: Missões (com progresso se houver JWT), responses: { '200': { description: OK } } }
   /api/ia/curiosidade:
     post:
-      summary: Explica como o conteúdo de uma questão aparece no cotidiano
+      tags: [IA]
+      summary: Explica onde o conceito de uma questão aparece no cotidiano (limite diário)
       security: [{ bearerAuth: [] }]
       requestBody:
         required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [tema]
-              properties:
-                tema: { type: string, maxLength: 3000, description: "Assunto e enunciado da questão" }
-      responses:
-        '200': { description: "Objeto com o campo curiosidade" }
-        '400': { description: Tema ausente ou inválido }
-        '401': { description: Não autenticado }
-        '429': { description: Limite diário de IA atingido }
-        '502': { description: Falha no provedor de LLM }
+        content: { application/json: { schema: { type: object, required: [tema], properties: { tema: { type: string, maxLength: 3000 } } } } }
+      responses: { '200': { description: "{ curiosidade }" }, '429': { description: Limite diário }, '502': { description: Falha da IA } }
   /api/curiosidade-do-dia:
-    get:
-      summary: Curiosidade do dia (gerada uma vez por data e armazenada)
-      responses:
-        '200': { description: Tema e texto }
-        '502': { description: Falha ao gerar }
+    get: { tags: [Conteúdo], summary: Curiosidade científica do dia (cache diário no banco), responses: { '200': { description: OK }, '502': { description: Falha da IA } } }
   /api/conteudo/nasa/apod:
+    get: { tags: [Conteúdo], summary: Imagem astronômica do dia (NASA) traduzida, responses: { '200': { description: OK }, '502': { description: Falha na NASA/IA } } }
+  /api/cientistas:
     get:
-      summary: Imagem astronômica do dia com título e explicação traduzidos
-      responses:
-        '200': { description: "title, explanation, url, hdurl, media_type, date, copyright" }
-        '502': { description: Falha ao obter o conteúdo da NASA }
+      tags: [Conteúdo]
+      summary: Lista cientistas (pública, paginada, busca por nome)
+      parameters: [{ $ref: '#/components/parameters/page' }, { $ref: '#/components/parameters/limit' }, { $ref: '#/components/parameters/search' }]
+      responses: { '200': { description: OK } }
+    post: { tags: [Conteúdo], summary: Cria cientista (admin), security: [{ bearerAuth: [] }], responses: { '201': { description: Criado }, '403': { description: Sem permissão } } }
+  /api/cientistas/{id}:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    get: { tags: [Conteúdo], summary: Detalha cientista, responses: { '200': { description: OK }, '404': { description: Não encontrado } } }
+    put: { tags: [Conteúdo], summary: Atualiza cientista (admin), security: [{ bearerAuth: [] }], responses: { '200': { description: OK } } }
+    delete: { tags: [Conteúdo], summary: Remove cientista (admin), security: [{ bearerAuth: [] }], responses: { '204': { description: Removido } } }
+  /api/relatos:
+    get:
+      tags: [Conteúdo]
+      summary: Lista relatos de alunos olímpicos (pública, paginada, busca por título)
+      parameters: [{ $ref: '#/components/parameters/page' }, { $ref: '#/components/parameters/limit' }, { $ref: '#/components/parameters/search' }]
+      responses: { '200': { description: OK } }
+    post: { tags: [Conteúdo], summary: Cria relato (admin), security: [{ bearerAuth: [] }], responses: { '201': { description: Criado } } }
+  /api/relatos/{id}:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    get: { tags: [Conteúdo], summary: Detalha relato, responses: { '200': { description: OK }, '404': { description: Não encontrado } } }
+    put: { tags: [Conteúdo], summary: Atualiza relato (admin), security: [{ bearerAuth: [] }], responses: { '200': { description: OK } } }
+    delete: { tags: [Conteúdo], summary: Remove relato (admin), security: [{ bearerAuth: [] }], responses: { '204': { description: Removido } } }
+  /api/desempenho/resumo:
+    get: { tags: [Desempenho], summary: Resumo agregado da turma (professor/admin), security: [{ bearerAuth: [] }], responses: { '200': { description: OK }, '403': { description: Aluno não acessa } } }
+  /api/desempenho/alunos:
+    get:
+      tags: [Desempenho]
+      summary: Alunos com estatísticas (professor/admin) — paginado, busca por apelido
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/page' }, { $ref: '#/components/parameters/limit' }, { $ref: '#/components/parameters/search' }]
+      responses: { '200': { description: OK }, '403': { description: Aluno não acessa } }
+  /api/usuarios:
+    get:
+      tags: [Usuários]
+      summary: Lista usuários (admin) — paginada, filtro por papel e busca
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/limit'
+        - { name: role, in: query, schema: { type: string, enum: [aluno, professor, admin] } }
+        - $ref: '#/components/parameters/search'
+      responses: { '200': { description: OK }, '403': { description: Sem permissão } }
+  /api/usuarios/{id}/role:
+    patch:
+      tags: [Usuários]
+      summary: Altera o papel de um usuário (admin)
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/id' }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [role], properties: { role: { type: string, enum: [aluno, professor, admin] } } } } }
+      responses: { '200': { description: OK }, '400': { description: Regra violada }, '404': { description: Não encontrado } }
+  /api/usuarios/{id}:
+    delete:
+      tags: [Usuários]
+      summary: Remove usuário (admin)
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/id' }]
+      responses: { '204': { description: Removido }, '400': { description: Não pode excluir a si mesmo }, '404': { description: Não encontrado } }
+  /api/feedback:
+    post: { tags: [Feedback], summary: Envia feedback (JWT opcional), responses: { '201': { description: Registrado }, '400': { description: Mensagem inválida } } }
+    get:
+      tags: [Feedback]
+      summary: Lista feedbacks (admin)
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/page' }, { $ref: '#/components/parameters/limit' }]
+      responses: { '200': { description: OK }, '403': { description: Sem permissão } }
