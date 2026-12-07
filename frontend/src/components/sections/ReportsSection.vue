@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import ReportCard from '@/components/cards/ReportCard.vue';
 import TitlePrimary from '@/components/titles/TitlePrimary.vue';
-import { useSupabaseList } from '@/composables/useSupabaseList';
-import { supabase } from '@/lib/supabase';
+import { useApiList } from '@/composables/useApiList';
 
 const props = defineProps<{
   limite:number
@@ -18,7 +17,7 @@ interface Report {
   fonte_nome: string
 }
 
-const { items: relatos, loading, error } = useSupabaseList<Report>(() => supabase.from('relatos_alunos').select('id, titulo, nome_aluno, texto, fonte_url, foto_url, fonte_nome').limit(props.limite))
+const { items: relatos, loading, error } = useApiList<Report>(`/relatos?limit=${props.limite}`)
 </script>
 
 <template>

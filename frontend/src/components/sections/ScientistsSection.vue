@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import ScientistCard from '@/components/cards/ScientistCard.vue';
-import { useSupabaseList } from '@/composables/useSupabaseList';
-import { supabase } from '@/lib/supabase';
+import { useApiList } from '@/composables/useApiList';
 
 const props = defineProps<{
   limite:number
@@ -15,7 +14,7 @@ interface Scientist {
   fonte_url: string | null
 }
 
-const { items: cientistas, loading, error } = useSupabaseList<Scientist>(() => supabase.from('cientistas').select('id, nome, biografia, foto_url, fonte_url').limit(props.limite))
+const { items: cientistas, loading, error } = useApiList<Scientist>(`/cientistas?limit=${props.limite}`)
 
 </script>
 

@@ -2,7 +2,7 @@
 import RedButton from '@/components/buttons/RedButton.vue'
 import LevelCard from '@/components/cards/LevelCard.vue'
 import StatsCard from '@/components/cards/StatsCard.vue'
-import { supabase } from '@/lib/supabase'
+import { api } from '@/services/http'
 import { useAuthStore } from '@/stores/auth'
 import { Award, Flame, Lock, Trophy, Zap } from 'lucide-vue-next'
 import { computed, onMounted, ref } from 'vue'
@@ -45,21 +45,26 @@ onMounted(async () => {
   }
 
   try {
-    const [perfilRes, catalogoRes, conquistadasRes, niveisRes] = await Promise.all([
-      supabase.from('profiles').select('nickname, xp, nivel_narrativo, sequencia_dias, created_at').eq('id', auth.user.id).single(),
-      supabase.from('medalhas').select('id, codigo, nome, descricao'),
-      supabase.from('usuario_medalhas').select('conquistada_em, medalha_id').eq('user_id', auth.user.id),
-      fetch(`${import.meta.env.VITE_API_BASE_URL}/api/gamificacao/niveis`).then((r) => r.json()),
-    ])
+    // const [perfilRes, catalogoRes, conquistadasRes, niveisRes] = await Promise.all([
+    //   supabase.from('profiles').select('nickname, xp, nivel_narrativo, sequencia_dias, created_at').eq('id', auth.user.id).single(),
+    //   supabase.from('medalhas').select('id, codigo, nome, descricao'),
+    //   supabase.from('usuario_medalhas').select('conquistada_em, medalha_id').eq('user_id', auth.user.id),
+    //   fetch(`${import.meta.env.VITE_API_BASE_URL}/api/gamificacao/niveis`).then((r) => r.json()),
+    // ])
 
-    if (perfilRes.error) throw new Error('Não foi possível carregar seu perfil')
+    const resposta = await api.get('/perfil') as {
+      perfil: Perfil
+      catalogoMedalhas?: MedalhaCatalogo[]
+      conquistadas?: Array<{ medalha_id: string; conquistada_em: string }>
+      niveis?: NivelInfo[]
+    }
 
-    perfil.value = perfilRes.data
-    catalogoMedalhas.value = catalogoRes.data ?? []
-    niveis.value = niveisRes
+    perfil.value = resposta.perfil
+    catalogoMedalhas.value = resposta.catalogoMedalhas ?? []
+    niveis.value = resposta.niveis ?? []
 
     const idParaCodigo = new Map(catalogoMedalhas.value.map((m) => [m.id, m.codigo]))
-    for (const c of conquistadasRes.data ?? []) {
+    for (const c of resposta.conquistadas ?? []) {
       const codigo = idParaCodigo.get(c.medalha_id)
       if (codigo) {
         codigosConquistados.value.add(codigo)

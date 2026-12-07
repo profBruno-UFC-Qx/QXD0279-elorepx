@@ -1,107 +1,82 @@
-import { supabase } from '@/lib/supabase'
-import type { Session, User } from '@supabase/supabase-js'
+import { api, mensagemDeErro } from '@/services/http'
+import { tokenStorage } from '@/services/token'
+import type { AuthUser, Role } from '@/types'
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 
+interface AuthResponse { token: string; user: AuthUser }
+
 export const useAuthStore = defineStore('auth', () => {
-  const user = ref<User | null>(null)
-  const session = ref<Session | null>(null)
+  const user = ref<AuthUser | null>(null)
+  const token = ref<string | null>(tokenStorage.get())
   const loading = ref(false)
   const errorMessage = ref<string | null>(null)
 
-  const isAuthenticated = computed(() => !!session.value)
+  const isAuthenticated = computed(() => !!token.value && !!user.value)
+  const role = computed<Role | null>(() => user.value?.role ?? null)
+  const isAdmin = computed(() => role.value === 'admin')
+  const podeGerenciarQuestoes = computed(() => role.value === 'professor' || role.value === 'admin')
 
-  function initSessionListener() {
-    supabase.auth.onAuthStateChange((_event, newSession) => {
-      session.value = newSession
-      user.value = newSession?.user ?? null
-    })
+  function hasRole(...roles: Role[]) {
+    return !!role.value && roles.includes(role.value)
+  }
+
+  function setSession(data: AuthResponse) {
+    token.value = data.token
+    user.value = data.user
+    tokenStorage.set(data.token)
+  }
+
+  function clearSession() {
+    token.value = null
+    user.value = null
+    tokenStorage.clear()
   }
 
   async function restoreSession() {
-    const { data } = await supabase.auth.getSession()
-    session.value = data.session
-    user.value = data.session?.user ?? null
+    if (!token.value) return
+    try {
+      user.value = await api.get<AuthUser>('/auth/me')
+    } catch {
+      clearSession()
+    }
   }
-
-  let sessionReadyPromise: Promise<void> | null = null
-
+  
+  let sessionReady: Promise<void> | null = null
   function ensureSessionRestored() {
-    if (!sessionReadyPromise) {
-      sessionReadyPromise = restoreSession()
-    }
-    return sessionReadyPromise
+    sessionReady ??= restoreSession()
+    return sessionReady
   }
 
-  async function signUp(email: string, password: string, nickname: string) {
+  async function authenticate(path: string, body: object) {
     loading.value = true
     errorMessage.value = null
-
     try {
-      const { data, error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: { data: {nickname} }
-      })
-      if(error) throw error
-      session.value = data.session
-      user.value = data.user
+      const data = await api.post<AuthResponse>(path, body)
+      setSession(data)
       return data
-    }catch(err) {
-      errorMessage.value = (err as Error).message
+    } catch (err) {
+      errorMessage.value = mensagemDeErro(err)
       throw err
-    }finally {
+    } finally {
       loading.value = false
     }
   }
 
-  async function signIn(email: string, password: string) {
-    loading.value = true
-    errorMessage.value = null
-
-    try {
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email,
-        password
-      })
-      if(error) throw error
-      session
-      user.value = data.user
-      return data
-    }catch(err) {
-      errorMessage.value = (err as Error).message
-      throw err
-    }finally {
-      loading.value = false
-    }
-  }
+  const signUp = (email: string, password: string, nickname: string) => authenticate('/auth/register', { email, password, nickname })
+  const signIn = (email: string, password: string) => authenticate('/auth/login', { email, password })
 
   async function signOut() {
     loading.value = true
-
     try {
-      const { error } = await supabase.auth.signOut()
-      console.log("saindo")
-      if(error) console.warn(error.message)
+      await api.post('/auth/logout')
+    } catch {
+      // mesmo que a API falhe, encerramos a sessão localmente
     } finally {
-      user.value = null
-      session.value = null
+      clearSession()
       loading.value = false
     }
   }
 
-  return {
-    user,
-    session,
-    loading,
-    errorMessage,
-    isAuthenticated,
-    initSessionListener,
-    restoreSession,
-    ensureSessionRestored,
-    signUp,
-    signIn,
-    signOut,
-  }
-
+  return { user, token, loading, errorMessage, isAuthenticated, role, isAdmin, podeGerenciarQuestoes, hasRole, clearSession, ensureSessionRestored, signUp, signIn, signOut }
 })
