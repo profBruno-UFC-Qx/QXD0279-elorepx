@@ -1,9 +1,9 @@
 <script setup lang="ts">
  import ButtonPrimary from '@/components/buttons/ButtonPrimary.vue';
 import ApresentationSection from '@/components/sections/ApresentationSection.vue';
+import { useApiList } from '@/composables/useApiList';
 import { useAuthFetch } from '@/composables/useAuthFetch';
-import { useSupabaseList } from '@/composables/useSupabaseList';
-import { supabase } from '@/lib/supabase';
+import { api } from '@/services/http';
 import { Award, BookMarkedIcon, Brain, ChartNoAxesCombined, ChevronDown, ChevronUp, Clock, FlaskConicalIcon, Hourglass, Lightbulb, MicroscopeIcon, NotebookPen, Rocket, Trophy, ZapIcon } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
 
@@ -18,7 +18,7 @@ type Etapa = 'selecao' | 'selecao-nivel' | 'selecao-qtd-questoes' | 'respondendo
  }
 
  interface Questao {
-  id: string;
+  id: number;
   assunto: string;
   enunciado: string;
   alternativas: Alternativa[];
@@ -27,7 +27,7 @@ type Etapa = 'selecao' | 'selecao-nivel' | 'selecao-qtd-questoes' | 'respondendo
  }
 
  interface ResultadoQuestao {
-  questao_id: string;
+  questao_id: number;
   correta: boolean;
   assunto: string;
   resposta_correta: string
@@ -55,7 +55,7 @@ type Etapa = 'selecao' | 'selecao-nivel' | 'selecao-qtd-questoes' | 'respondendo
  }
 
  interface Olimpiada {
-  id: string
+  id: number
   nome: string
  }
 
@@ -65,9 +65,7 @@ type Etapa = 'selecao' | 'selecao-nivel' | 'selecao-qtd-questoes' | 'respondendo
   descricao: string | null
  }
 
- const { items: olimpiadas } = useSupabaseList<Olimpiada>(() => 
-  supabase.from('olimpiadas').select('id, nome')
-)
+ const { items: olimpiadas } = useApiList<Olimpiada>('/olimpiadas?limit=100')
 
 //  const ASSUNTOS = ['Astronomia', 'Física', 'Química', 'Biologia']
 
@@ -119,20 +117,14 @@ type Etapa = 'selecao' | 'selecao-nivel' | 'selecao-qtd-questoes' | 'respondendo
   carregando.value = true
   erro.value = null
 
-  const { data, error } = await supabase
-    .from('niveis_olimpiada')
-    .select('id, nome, descricao')
-    .eq('olimpiada_id', olimpiada.id)
-    .order('ordem')
-
-  carregando.value = false
-
-  if (error) {
+  try {
+    niveis.value = await api.get<Nivel[]>('/quiz/niveis')
+  } catch {
     erro.value = 'Não foi possível carregar os níveis.'
     return
+  } finally {
+    carregando.value = false
   }
-
-  niveis.value = data ?? []
 
   if (niveis.value.length === 0) {
     erro.value = `Ainda não há níveis cadastrados para ${olimpiada.nome}.`
@@ -156,7 +148,7 @@ type Etapa = 'selecao' | 'selecao-nivel' | 'selecao-qtd-questoes' | 'respondendo
   erro.value = null
 
   try {
-    const response = await authFetch(`/api/quiz/questoes?olimpiada_id=${olimpiadaEscolhida.value.id}&nivel_id=${nivelId}&quantidade=${quantidade.value}`)
+    const response = await authFetch(`/api/quiz/questoes?olimpiada_id=${olimpiadaEscolhida.value.id}&nivel=${nivelId}&quantidade=${quantidade.value}`)
 
     if (!response.ok) throw new Error('Não foi possível carregar as questões.')
 
@@ -231,7 +223,7 @@ type Etapa = 'selecao' | 'selecao-nivel' | 'selecao-qtd-questoes' | 'respondendo
     duracaoMs.value = 0
   }
 
-  function encontrarQuestao(questaoId: string): Questao | undefined {
+  function encontrarQuestao(questaoId: number): Questao | undefined {
     return questoes.value.find((q) => q.id === questaoId)
   }
 
@@ -240,7 +232,7 @@ type Etapa = 'selecao' | 'selecao-nivel' | 'selecao-qtd-questoes' | 'respondendo
     return questao.alternativas.find((a) => a.id === alternativaId)?.texto ?? 'Sem resposta'
   }
 
-  async function buscarCuriosidade(questaoId: string, assunto: string) {
+  async function buscarCuriosidade(questaoId: number, assunto: string) {
     const questao = encontrarQuestao(questaoId)
     if(!questao) return
 

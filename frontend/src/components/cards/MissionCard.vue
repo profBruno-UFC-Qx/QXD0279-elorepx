@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import ButtonPrimary from '@/components/buttons/ButtonPrimary.vue'
-import { supabase } from '@/lib/supabase'
+import { api } from '@/services/http'
 import { useAuthStore } from '@/stores/auth'
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
@@ -18,10 +18,7 @@ const todasConcluidas = ref(false)
 const loading = ref(true)
 
 onMounted(async () => {
-  const { data } = await supabase
-    .from('missoes')
-    .select('id, titulo, descricao, meta, usuario_missoes(progresso, concluida)')
-    .order('ordem')
+  const data = await api.get<Missao[]>('/gamificacao/missoes').catch(() => [])
 
   const lista = (data ?? []) as Missao[]
   const pendentes = lista.filter((m) => !m.usuario_missoes[0]?.concluida)

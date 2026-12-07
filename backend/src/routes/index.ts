@@ -37,6 +37,7 @@ apiRouter.get('/auth/me', authenticate, authController.me)
 
 apiRouter.get('/quiz/questoes', authenticate, quizController.questoes)
 apiRouter.post('/quiz/corrigir', authenticate, quizController.corrigir)
+apiRouter.get('/quiz/niveis', quizController.niveis)
 
 apiRouter.get('/perfil', authenticate, gamificacaoController.perfil)
 

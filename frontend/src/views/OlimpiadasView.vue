@@ -2,8 +2,7 @@
 import OlimpiadasCard from '@/components/cards/OlimpiadasCard.vue';
 import ApresentationSection from '@/components/sections/ApresentationSection.vue';
 import TitlePrimary from '@/components/titles/TitlePrimary.vue';
-import { useSupabaseList } from '@/composables/useSupabaseList';
-import { supabase } from '@/lib/supabase';
+import { useApiList } from '@/composables/useApiList';
 import { FlaskConical, Microscope, Rocket, ZapIcon } from 'lucide-vue-next';
 
 
@@ -16,9 +15,7 @@ import { FlaskConical, Microscope, Rocket, ZapIcon } from 'lucide-vue-next';
   rede_social: string
  }
 
-const { items: olimpiadas } = useSupabaseList<Olimpiada>(() => 
-  supabase.from('olimpiadas').select('id, nome, descricao, detalhamento, site_oficial, rede_social')
-)
+const { items: olimpiadas } = useApiList<Olimpiada>('/olimpiadas?limit=100')
 
 function olimpiadaClass(olimpiadaNome: string): string {
   if (olimpiadaNome === 'OBA') return 'from-green-950'
