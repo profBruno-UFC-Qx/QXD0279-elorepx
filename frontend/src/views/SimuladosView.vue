@@ -148,11 +148,9 @@ type Etapa = 'selecao' | 'selecao-nivel' | 'selecao-qtd-questoes' | 'respondendo
   erro.value = null
 
   try {
-    const response = await authFetch(`/api/quiz/questoes?olimpiada_id=${olimpiadaEscolhida.value.id}&nivel=${nivelId}&quantidade=${quantidade.value}`)
-
-    if (!response.ok) throw new Error('Não foi possível carregar as questões.')
-
-    questoes.value = await response.json()
+    questoes.value = await api.get<Questao[]>(
+      `/quiz/questoes?olimpiada_id=${olimpiadaEscolhida.value.id}&nivel=${nivelId}&quantidade=${quantidade.value}`,
+    )
 
     if (questoes.value.length === 0) {
       erro.value = `Ainda não há questões cadastradas dessa olimpíada.`
@@ -195,15 +193,7 @@ type Etapa = 'selecao' | 'selecao-nivel' | 'selecao-qtd-questoes' | 'respondendo
         })),
       }
 
-      const response = await authFetch('/api/quiz/corrigir', {
-        method: 'POST',
-        body: JSON.stringify(payload),
-      })
-
-      if (!response.ok) throw new Error('Não foi possível corrigir o simulado.')
-        resultado.value = await response.json()
-        etapa.value = 'resultado'
-        duracaoMs.value = Date.now() - (horaInicio.value ?? Date.now());
+      resultado.value = await api.post<ResultadoFinal>('/quiz/corrigir', payload)
 
       } catch (err) {
         erro.value = (err as Error).message
@@ -239,14 +229,9 @@ type Etapa = 'selecao' | 'selecao-nivel' | 'selecao-qtd-questoes' | 'respondendo
     carregandoCuriosidade.value[questaoId] = true
 
     try {
-      const response = await authFetch('/api/ia/curiosidade', {
-        method: 'POST',
-        body: JSON.stringify({ tema: `${assunto}: ${questao.enunciado}` }),
+      const data = await api.post<{ curiosidade?: string }>('/ia/curiosidade', {
+        tema: `${assunto}: ${questao.enunciado}`,
       })
-
-      if(!response.ok) throw new Error('Falha ao obter curiosidade.')
-
-      const data = await response.json()
       curiosidades.value[questaoId] = data.curiosidade ?? 'Curiosidade indisponível no momento.'
 
     }catch(err) {
