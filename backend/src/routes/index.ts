@@ -11,7 +11,7 @@ import { quizController } from "../controllers/quiz.controller.js";
 import { relatoController } from "../controllers/relato.controller.js";
 import { usuarioController } from "../controllers/usuario.controller.js";
 import { aiRateLimit } from "../middlewares/aiRateLimit.js";
-import { authenticate, requireRole } from "../middlewares/auth.js";
+import { authenticate, optionalAuth, requireRole } from "../middlewares/auth.js";
 
 const admin = requireRole('admin')
 const professorOuAdmin = requireRole('professor', 'admin')
@@ -40,6 +40,7 @@ apiRouter.post('/quiz/corrigir', authenticate, quizController.corrigir)
 apiRouter.get('/quiz/niveis', quizController.niveis)
 
 apiRouter.get('/perfil', authenticate, gamificacaoController.perfil)
+apiRouter.get('/gamificacao/missoes', optionalAuth, gamificacaoController.missoes)
 
 apiRouter.post('/ia/curiosidade', authenticate, aiRateLimit, conteudoDinamicoController.curiosidadeDeQuestao)
 apiRouter.get('/curiosidade-do-dia', conteudoDinamicoController.curiosidadeDoDia)
