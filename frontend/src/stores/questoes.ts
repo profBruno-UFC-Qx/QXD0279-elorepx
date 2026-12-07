@@ -1,21 +1,14 @@
-import { api, querystring } from '@/services/http'
-import type { NivelDificuldade, Page, PageMeta, QuestaoAdmin, QuestaoPayload } from '@/types'
-import { defineStore } from 'pinia'
-import { reactive, ref } from 'vue'
+import { api, querystring } from "@/services/http"
+import type { NivelDificuldade, Page, PageMeta, QuestaoAdmin, QuestaoPayload } from "@/types"
+import { defineStore } from "pinia"
+import { reactive, ref } from "vue"
 
 export const useQuestoesStore = defineStore('questoes', () => {
   const items = ref<QuestaoAdmin[]>([])
   const meta = ref<PageMeta>({ page: 1, limit: 8, total: 0, totalPages: 1 })
   const loading = ref(false)
   const error = ref<string | null>(null)
-
-  const filtros = reactive({
-    olimpiada_id: '' as string | number,
-    nivel: '' as NivelDificuldade | '',
-    assunto: '',
-    search: '',
-    minhas: false,
-  })
+  const filtros = reactive({ olimpiada_id: '' as string | number, nivel: '' as NivelDificuldade | '', assunto: '', search: '', minhas: false })
 
   async function load(page = meta.value.page) {
     loading.value = true
@@ -31,14 +24,7 @@ export const useQuestoesStore = defineStore('questoes', () => {
     }
   }
 
-  async function aplicarFiltros() {
-    await load(1)
-  }
-
-  async function limparFiltros() {
-    Object.assign(filtros, { olimpiada_id: '', nivel: '', assunto: '', search: '', minhas: false })
-    await load(1)
-  }
+  const aplicarFiltros = () => load(1)
 
   async function save(payload: QuestaoPayload, id?: number) {
     if (id) await api.put(`/questoes/${id}`, payload)
@@ -52,5 +38,5 @@ export const useQuestoesStore = defineStore('questoes', () => {
     await load(pagina)
   }
 
-  return { items, meta, loading, error, filtros, load, aplicarFiltros, limparFiltros, save, remove }
+  return { items, meta, loading, error, filtros, load, aplicarFiltros, save, remove }
 })
