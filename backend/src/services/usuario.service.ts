@@ -7,32 +7,35 @@ import { ForbiddenError, NotFoundError } from '../shared/errors.js'
 const repo = () => AppDataSource.getRepository(User)
 
   export interface UserDto {
+    id: number,
     email: string,
     nickname: string,
-    password: string,
     role: string,
     xp: number,
     nivel_narrativo: string,
     ultima_atividade: string,
     sequencia_dias: string,
+    created_at: Date,
   }
 
   function serializar(u: User) {
     return {
+      id: u.id,
       email: u.email,
       nickname: u.nickname,
-      password: u.passwordHash,
       role: u.role,
       xp: u.xp,
       nivel_narrativo: u.nivelNarrativo,
       ultima_atividade: u.ultimaAtividade,
       sequencia_dias: u.sequenciaDias,
+      created_at: u.createdAt,
     }
   }
 
 export const usuarioService = {
-  async listar(f: { page: number; limit: number; search?: string; }, user: AuthUser, ) {
+  async listar(f: { page: number; limit: number; search?: string; role?: Role }, user: AuthUser, ) {
     const where: FindOptionsWhere<User> = {}
+    if (f.role) where.role = f.role
     if (f.search) where.email = Like(`%${f.search}%`)
 
     const [rows, total] = await repo().findAndCount({

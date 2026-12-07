@@ -10,6 +10,7 @@ export const useOlimpiadasStore = defineStore('olimpiadas', () => {
   const loaded = ref(false)
   const loading = ref(false)
 
+  /** Carrega todas (são poucas) e mantém em cache; use force para recarregar. */
   async function load(force = false) {
     if (loaded.value && !force) return
     loading.value = true
